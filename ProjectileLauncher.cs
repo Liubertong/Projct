@@ -1,5 +1,5 @@
 using UnityEngine;
-using UnityEngine.UI; // **สำคัญ: ต้องเพิ่ม namespace นี้**
+using UnityEngine.UI; 
 using System.Collections;
 using TMPro; // สำหรับ TextMeshPro
 using System.Collections.Generic;
@@ -33,8 +33,10 @@ public class ProjectileLauncher : MonoBehaviour
     [Header("****Gravity Control****")]
     public TMP_Dropdown gravityDropdown; // ตัวแปรสำหรับ Dropdown
 
+    [Header("****Calculation Display****")]
+    public TextMeshProUGUI rangeText;
+
    
-    
     // รายการค่าแรงโน้มถ่วง (ต้องเรียงลำดับให้ตรงกับ Dropdown)
     public List<Vector3> planetGravities = new List<Vector3>
     {
@@ -55,26 +57,20 @@ public class ProjectileLauncher : MonoBehaviour
     {
 
         // ตั้งค่า Text ตอนเริ่มเกมเป็นค่า angle เริ่มต้น
-        if (angleText != null)
-        {
-            // "F1" คือทศนิยม 1 ตำแหน่ง, "F2" คือ 2 ตำแหน่ง
-            angleText.text = angle.ToString("F1") + "°"; 
-        }
-
-        if (velocity != null)
-        {
-            velocity.text = wow.ToString("F1") + " m/s ";
-        }
+        if (angleText != null) angleText.text = angle.ToString("F1") + "°"; 
+        if (velocity != null) velocity.text = wow.ToString("F1") + " m/s ";
 
         if (gravityDropdown != null && planetGravities.Count > 0)
         {
-            gravityDropdown.value = 0; // ตั้งให้ Dropdown เลือกอันแรก (โลก)
-            SetGravityFromDropdown(0); // เรียกใช้ฟังก์ชันเพื่อตั้งค่า Gravity
+            gravityDropdown.value = 0; 
+            SetGravityFromDropdown(0); 
         }
         else if (planetGravities.Count > 0)
         {
-            Physics.gravity = planetGravities[0]; // ถ้าลืมลาก Dropdown ก็ให้ใช้ค่าแรกไปก่อน
+            Physics.gravity = planetGravities[0]; 
         }
+        
+        UpdateRangeText();
     }
     
  
@@ -135,7 +131,21 @@ public class ProjectileLauncher : MonoBehaviour
             // 5. กำหนดตำแหน่งของจุดบนเส้น
             lineRenderer.SetPosition(i, point);
         } }
-    
+
+    void UpdateRangeText()
+    {
+        if (rangeText == null) return;
+
+        float u = wow; // ความเร็วต้น
+        float g = Mathf.Abs(Physics.gravity.y); // แรงโน้มถ่วง (เอาค่าบวก)
+        float thetaRad = angle * Mathf.Deg2Rad; // แปลงมุมเป็น Radian
+
+        // คำนวณ
+        float range = (u * u * Mathf.Sin(2 * thetaRad)) / g;
+
+        rangeText.text = "Est. Range: " + range.ToString("F2") + " m";
+    }
+
     // **ฟังก์ชันที่ใช้รับค่าจาก UI Slider**
     public void SetAngleFromSlider(float newAngle)
     {
@@ -146,6 +156,7 @@ public class ProjectileLauncher : MonoBehaviour
         {
             angleText.text = angle.ToString("F1") + "°";
         }
+        UpdateRangeText();
     }
 
     public void SetVelocityFromKUY(float NewWow)
@@ -155,6 +166,7 @@ public class ProjectileLauncher : MonoBehaviour
         {
             velocity.text = wow.ToString("F1") + " m/s ";
         }
+        UpdateRangeText();
     }
 
     public void SetGravityFromDropdown(int index)
@@ -166,7 +178,10 @@ public class ProjectileLauncher : MonoBehaviour
             Physics.gravity = planetGravities[index];
             Debug.Log("Gravity changed to: " + Physics.gravity.y);
         }
+        UpdateRangeText();
     }
+
+
     
 
 }
