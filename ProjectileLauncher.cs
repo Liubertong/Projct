@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI; 
 using System.Collections;
-using TMPro; // สำหรับ TextMeshPro
+using TMPro; 
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -37,7 +37,7 @@ public class ProjectileLauncher : MonoBehaviour
     public TextMeshProUGUI rangeText;
 
    
-    // รายการค่าแรงโน้มถ่วง (ต้องเรียงลำดับให้ตรงกับ Dropdown)
+    // รายการค่าแรงโน้มถ่วง
     public List<Vector3> planetGravities = new List<Vector3>
     {
         new Vector3(0, -9.81f, 0),  // 0: โลก (Earth)
@@ -62,15 +62,15 @@ public class ProjectileLauncher : MonoBehaviour
 
         if (gravityDropdown != null && planetGravities.Count > 0)
         {
-            gravityDropdown.value = 0; 
-            SetGravityFromDropdown(0); 
+            gravityDropdown.value = 0; // update เมื่อเลือก ดาว
+            SetGravityFromDropdown(0); // เรียกค่าจาก list ตำเเหน่ง 0
         }
         else if (planetGravities.Count > 0)
         {
-            Physics.gravity = planetGravities[0]; 
+            Physics.gravity = planetGravities[0]; // ถ้าไม่เลือกให้ใช้ ตำเเหน่ง list ที่ 0
         }
         
-        UpdateRangeText();
+        UpdateRangeText(); // เอาไว้ update ค่า Range_X เอา Function นี้ไปคิดร่วม
     }
     
  
@@ -79,11 +79,11 @@ public class ProjectileLauncher : MonoBehaviour
         
         if ( barrelToRotate != null ) 
         {
-            barrelToRotate.localRotation = Quaternion.Euler(-angle, 0, 0);
+            barrelToRotate.localRotation = Quaternion.Euler(-angle, 0, 0); // ลบเพราะยิงไปทางซ้าย
         }
         else 
         {
-            LauncherPoint.localRotation = Quaternion.Euler(0, 0, angle);
+            LauncherPoint.localRotation = Quaternion.Euler(0, 0, angle); // หมุน LauncherPoint ไปที่มุม angle องศา รอบแกน Z เเกน z อยู่ข้างบนชั้นปรับไว้เอง
         }
         
         if(lineRenderer != null)
@@ -99,15 +99,16 @@ public class ProjectileLauncher : MonoBehaviour
         
         if (Input.GetMouseButtonDown(1))
         {
-            var _projectile = Instantiate(projectile, launchPoint.position, launchPoint.rotation);
-            _projectile.GetComponent<Rigidbody>().AddForce(wow * launchPoint.right, ForceMode.VelocityChange);
+            var _projectile = Instantiate(projectile, launchPoint.position, launchPoint.rotation); // (ลูกปืน,ตำเเหน่งจุดยิง,หมุนจุดยิง)
+            _projectile.GetComponent<Rigidbody>().AddForce(wow * launchPoint.right, ForceMode.VelocityChange); // addforce( u * จุดยิง * เปลี่ยนความเร็วของวัตถุนี้ ไปตามค่าที่กำหนด 
+            // 'ทันที' โดย 'ไม่สนน้ำหนัก (Mass)' ของวัตถุ )
         }
     }
 
 
     
     
-    void DrawTrajectory() { if (lineRenderer == null)
+    void DrawTrajectory() { if (lineRenderer == null) // วาดเส้นวิถี ถ้าไม่มี lineRenderer ก็จบกลับบ้าน(return)
         {
             return; 
         }
@@ -119,11 +120,11 @@ public class ProjectileLauncher : MonoBehaviour
         Vector3 startPosition = launchPoint.position;
         Vector3 startVelocity = wow * launchPoint.right; // ความเร็วเริ่มต้น (ทิศทาง + ความแรง)
         
-        // 4. วนลูปเพื่อคำนวณและวาดแต่ละจุด
+        // 4. วนลูปเพื่อคำนวณและวาดแต่ละจุด เป็นเส้นต่อๆกันจะสู
         for (int i = 0; i < linePoints; i++)
         {
             // คำนวณเวลา ณ จุดนั้น
-            float time = i * timeIntervalInPoints;
+            float time = i * timeIntervalInPoints; // ความห่างของช่วงจุดเเต่ละตำเเหน่งในช่วงเวลา
             
             
             Vector3 point = startPosition + startVelocity * time + 0.5f * Physics.gravity * time * time;

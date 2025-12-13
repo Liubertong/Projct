@@ -1,15 +1,15 @@
-using UnityEngine;
-using System.IO;
-using System.Text;
-using System.Collections.Generic;
+using UnityEngine;  
+using System.IO; // เราต้องใช้ตัวนี้เพื่อให้ Unity สามารถ "สร้างโฟลเดอร์" และ "เขียนไฟล์ CSV" ลงในคอมพิวเตอร์ได้
+using System.Text; //เราใช้ StringBuilder แทนการใช้ String บวกกันปกติ เพราะมันเร็วกว่ามากและไม่กินแรม เมื่อต้องจดข้อมูลรัวๆ ทุกเสี้ยววินาที
+using System.Collections.Generic; //Libraries
 
 public class Projectile : MonoBehaviour
 {
     [Header("Settings")]
     public GameObject fracturedWallPrefab;
-    public float explosionForce = 10f;
+    public float explosionForce = 10f; // เเรงระเบิด
     public float explosionRadius = 5f;
-    public float destroyAfter = 15f;
+    public float destroyAfter = 15f; // ทำลายตัวเองหลังจากไม่ชนอะไรเลย ภายใน 15 วินาที
 
     // ตัวแปรเก็บข้อมูล
     private Rigidbody rb;
@@ -21,37 +21,44 @@ public class Projectile : MonoBehaviour
 
     void Start()
     {
-        rb = GetComponent<Rigidbody>();
-        currentShotID = shotCount++;
+        rb = GetComponent<Rigidbody>(); // ดึง Rigidbody มาเก็บไว้ก่อน ไม่งั้นจะไม่รู้วิธีวัดความเร็ว
+        currentShotID = shotCount++; // shotCount++ ทำให้กระสุนนัดแรกชื่อ(csv file) Shot_0, นัดต่อไป Shot_1 ไปเรื่อยๆ ไฟล์จะไม่ทับกัน
         
-        csvData = new StringBuilder();
+        csvData = new StringBuilder(); // สมุดจดค่า
         
-        // [ส่วนที่แก้ไข 1] เปลี่ยนหัวตารางให้มีครบ 3 แกน
-        csvData.AppendLine("Time(s),Vel_X,Vel_Y,Vel_Z"); 
+        // หัวตารางให้มีครบ 3 แกน
+        csvData.AppendLine("Time(s),Vel_X,Vel_Y,Vel_Z,Drag_Force(N)"); 
 
-        Destroy(gameObject, destroyAfter);
+        Destroy(gameObject, destroyAfter); // ตั้งเวลาตาย: ถ้ากระสุนยิงออกไปแล้วไม่ชนอะไรเลย (เช่น ยิงออกนอกโลก) มันจะทำลายตัวเองเมื่อครบเวลา destroyAfter (เพื่อสั่งเซฟไฟล์)
     }
 
     void FixedUpdate()
     {
-        if (rb != null)
+        if (rb != null) //ถ้ามีrigidbodyทำงานใน func นี้
         {
-            timeSinceFired += Time.fixedDeltaTime;
+            timeSinceFired += Time.fixedDeltaTime; // จับเวลา
             
-            // [ส่วนที่แก้ไข 2] ดึงค่า Vector3 ออกมาตรงๆ (ไม่ใช้ .magnitude)
-            Vector3 v = rb.linearVelocity;
+            Vector3 v = rb.linearVelocity; 
 
-            // บันทึกค่าแยก X, Y, Z
-            csvData.AppendLine($"{timeSinceFired:F4},{v.x:F4},{v.y:F4},{v.z:F4}");
+            // [แก้ไขจุดที่ 2] คำนวณแรงต้านอากาศ (F = m * drag * v)
+            // แรงต้านจะมีค่ามาก ถ้าความเร็วสูง หรือค่า Drag สูง
+            float dragForce = v.magnitude * rb.linearDamping * rb.mass;
+
+            // บันทึกค่า: เวลา, Vel_X, Vel_Y, Vel_Z, และ **Drag_Force**
+            csvData.AppendLine($"{timeSinceFired:F4},{v.x:F4},{v.y:F4},{v.z:F4},{dragForce:F4}");
+            
+            // (แถม) วาดเส้นสีแดงในฉากให้ดูทิศทางแรงต้าน (Debug)
+            // แรงต้านจะสวนทางกับความเร็ว (-v)
+            Debug.DrawRay(transform.position, -v.normalized * dragForce * 0.5f, Color.red);
         }
     }
 
     void OnDestroy()
     {
-        SaveDataToFile();
+        SaveDataToFile(); // save ทันที ที่ลูกหายหรือไม่เกิดการเคลื่อนที่
     }
 
-    void SaveDataToFile()
+    void SaveDataToFile() // ที่ save file
     {
         string folderPath = Path.Combine(Application.dataPath, "ProjectileData");
         if (!Directory.Exists(folderPath)) Directory.CreateDirectory(folderPath);
